@@ -170,7 +170,7 @@ body.locked main,body.locked .help{display:none}
 <label>نوع القسط<small id="ptHint"></small>
 <select id="ptype">
 <option value="flat">ثابت</option>
-<option value="grow">تصاعدي 7% كل سنة لآخر المدة</option>
+<option value="auto">تصاعدي 7% لحد ما يغطي القرض وبعدين ثابت</option>
 <option value="mixed">تصاعدي 7% لأول 5 سنين وبعدين ثابت</option>
 </select></label>
 <div class="row" id="growRow">
@@ -274,8 +274,8 @@ function save(z){try{const s={zone:z};ids.forEach(i=>{const el=$(i);s[i]=el.type
 
 function pv(pmt,rateY,n){const r=rateY/1200;return r?pmt*(1-(1+r)**-n)/r:pmt*n}
 let KY=Infinity,LR=1,SC=Infinity;
-function gr(){return ['grow','mixed'].includes($('ptype').value)?num('growth')/100:0}
-function shape(m){const g=gr(),y=Math.floor((m-1)/12);const v=$('ptype').value==='mixed'&&y>=KY?LR:(1+g)**y;return Math.min(v,SC)}
+function gr(){return ['grow','mixed','auto'].includes($('ptype').value)?num('growth')/100:0}
+function shape(m){const g=gr(),y=Math.floor((m-1)/12);const v=['mixed','auto'].includes($('ptype').value)&&y>=KY?LR:(1+g)**y;return Math.min(v,SC)}
 function pv1(rateY,n){const g=gr();if(!g)return pv(1,rateY,n);const r=rateY/1200;let s=0;for(let m=1;m<=n;m++)s+=shape(m)/(1+r)**m;return s}
 function totPaid(p0,n){const g=gr();let s=0;for(let m=1;m<=n;m++)s+=p0*shape(m);return s}
 
@@ -313,12 +313,12 @@ function calc(){
   if(iw>0&&!tooHigh)notes.push('الحساب على القسط اللي العميل اختاره '+money(iw)+' (أقصى المسموح '+money(instMax)+').');
   if(obl>0)notes.push('الأقساط الحالية ('+money(obl)+') اتخصمت من القسط المسموح.');
   const pt=$('ptype').value;
-  $('ptHint').textContent={flat:'نفس القسط طول المدة.',grow:'أول قسط 40% من الدخل، ويزيد 7% كل سنة لحد آخر المدة.',mixed:'أول قسط 40% من الدخل، ويزيد 7% كل سنة لأول '+fmt(num('growYears')>=1?Math.min(num('growYears'),10):5)+' سنين، وبعدين يثبت لحد آخر المدة.'}[pt]||'';
+  $('ptHint').textContent={flat:'نفس القسط طول المدة.',grow:'القسط يزيد 7% كل سنة لحد آخر المدة.',auto:'أول قسط 40% من الدخل، ويزيد 7% كل سنة لحد ما القسط يكفي يغطي القرض، وبعدها يثبت لآخر المدة.',mixed:'أول قسط 40% من الدخل، ويزيد 7% كل سنة لأول '+fmt(num('growYears')>=1?Math.min(num('growYears'),10):5)+' سنين، وبعدين يثبت لحد آخر المدة.'}[pt]||'';
   $('growRow').style.display=pt==='flat'?'none':'';$('gyL').style.display=pt==='mixed'?'':'none';
   let T=Infinity;
-  if(pt==='mixed'){
-    const gy=num('growYears')>=1?Math.min(num('growYears'),10):5,fc=num('maxFin'),want0=ppm*area;
-    T=want0*(1-minD);if(fc>0)T=Math.min(T,fc);
+  if(pt==='mixed'||pt==='auto'){
+    const gy=pt==='auto'?0:num('growYears')>=1?Math.min(num('growYears'),10):5,fc=num('maxFin');
+    T=fc>0?fc:Infinity;
     const g0=num('growth')/100,ny=Math.ceil(n/12);
     if(gy>0){KY=gy;LR=(1+g0)**gy}
     else{KY=0;LR=1;while(KY<ny&&inst*pv1(rate,n)<T-1){KY++;LR=(1+g0)**KY}
@@ -330,7 +330,7 @@ function calc(){
   const g=gr(),finCap=num('maxFin');
   if(finCap>0&&fin>finCap){notes.push('الدخل يسمح بتمويل '+money(fin)+'، بس أقصى تمويل في المبادرة '+money(finCap)+'، فالحساب اتقفل عند الحد ده والقسط الفعلي هيبقى أقل من المسموح.');fin=finCap}
   const i1=n>0&&fin>0?fin/pv1(rate,n):0;
-  if(g&&pt==='mixed'){const k=Math.min(KY,Math.ceil(n/12));notes.push(k===0?'القسط الثابت كفاية يغطي القرض من غير أي زيادة.':'أول '+fmt(k)+' سنين القسط بيزيد '+fmt(g*100)+'% كل سنة، وبعدها ثابت على '+money(i1*Math.min(LR,SC))+' في الشهر لحد آخر المدة.'+'');}
+  if(g&&(pt==='mixed'||pt==='auto')){const k=Math.min(KY,Math.ceil(n/12));notes.push(k===0?'القسط الثابت كفاية يغطي القرض من غير أي زيادة.':k>=Math.ceil(n/12)?'القسط بيزيد '+fmt(g*100)+'% كل سنة لآخر المدة، لأن الدخل مش مكفي يغطي القرض بقسط ثابت قبلها.':'أول '+fmt(k)+' سنين القسط بيزيد '+fmt(g*100)+'% كل سنة، وبعدها ثابت على '+money(i1*Math.min(LR,SC))+' في الشهر لحد آخر المدة.'+'');}
   else if(g)notes.push('قسط تصاعدي: أول سنة '+money(i1)+' في الشهر، ويزيد '+fmt(g*100)+'% كل سنة لحد '+money(i1*Math.min((1+g)**(Math.ceil(n/12)-1),SC))+' في آخر سنة.');
   const finUsed=fin;
   const maxPrice=minD<1?fin/(1-minD):fin;
@@ -372,7 +372,7 @@ function calc(){
     'الزون: '+zoneName[zone],
     (iw>0&&!tooHigh?'القسط المختار: '+money(inst)+' (أقصى المسموح '+money(instMax)+')':'أقصى قسط: '+money(inst))+' · المدة: '+fmt(n/12)+' سنة · العائد: '+fmt(rate)+'%',
     'أقصى تمويل: '+money(finUsed),
-    (gr()?(pt==='mixed'?'القسط تصاعدي '+fmt(gr()*100)+'% لمدة '+fmt(Math.min(KY,n/12))+' سنين وبعدين ثابت على '+money(finUsed>0&&n?finUsed/pv1(rate,n)*Math.min(LR,SC):0)+'، أول قسط: ':'القسط تصاعدي '+fmt(gr()*100)+'% سنويًا، أول قسط: '):'القسط الشهري: ')+money(finUsed>0&&n?finUsed/pv1(rate,n):0),
+    (gr()?(pt==='mixed'||pt==='auto'?'القسط تصاعدي '+fmt(gr()*100)+'% لمدة '+fmt(Math.min(KY,n/12))+' سنين وبعدين ثابت على '+money(finUsed>0&&n?finUsed/pv1(rate,n)*Math.min(LR,SC):0)+'، أول قسط: ':'القسط تصاعدي '+fmt(gr()*100)+'% سنويًا، أول قسط: '):'القسط الشهري: ')+money(finUsed>0&&n?finUsed/pv1(rate,n):0),
     (()=>{const t=finUsed>0&&n?totPaid(finUsed/pv1(rate,n),n):0;return 'إجمالي المدفوع في كل السنين: '+money(t)+' (أصل القرض '+money(finUsed)+' + فوايد '+money(Math.max(0,t-finUsed))+')'})(),
     overCap?'النتيجة: غير مؤهل للمبادرة، الدخل أعلى من الحد':ok?'النتيجة: مؤهل للتمويل':'النتيجة: غير مؤهل بالبيانات دي'].join('\n');
 }
@@ -410,7 +410,7 @@ function updWa(){const nm=$('name').value.trim(),ph=$('phone').value.trim(),okp=
 $('sendWa').addEventListener('click',e=>{if($('sendWa').getAttribute('aria-disabled')==='true'){e.preventDefault();$('sendErr').textContent='اكتب اسمك ورقم موبايلك الصح فوق الأول عشان نقدر نكلمك.';$(!$('name').value.trim()?'name':'phone').focus()}else $('sendErr').textContent=''});
 $('f').addEventListener('input',updWa);$('f').addEventListener('change',updWa);
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(summary);$('copied').textContent='اتنسخ'}catch(e){$('copied').textContent='النسخ مش متاح هنا'}setTimeout(()=>$('copied').textContent='',2500)});
-load();if(!['flat','grow','mixed'].includes($('ptype').value))$('ptype').value='flat';if(plans[$('plan').value])applyPlan();else setAge();calc();updWa();
+load();if($('ptype').value==='grow')$('ptype').value='auto';if(!['flat','mixed','auto'].includes($('ptype').value))$('ptype').value='flat';if(plans[$('plan').value])applyPlan();else setAge();calc();updWa();
 let leadId;try{leadId=sessionStorage.getItem('leadId')}catch(e){}
 if(!leadId){leadId=Date.now().toString(36)+Math.random().toString(36).slice(2,7);try{sessionStorage.setItem('leadId',leadId)}catch(e){}}
 let lastSent='',tmr;
