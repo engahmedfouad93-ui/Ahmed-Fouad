@@ -329,8 +329,9 @@ function calc(){
   if(overCap)fin=0;
   const g=gr(),finCap=num('maxFin');
   if(finCap>0&&fin>finCap){notes.push('الدخل يسمح بتمويل '+money(fin)+'، بس أقصى تمويل في المبادرة '+money(finCap)+'، فالحساب اتقفل عند الحد ده والقسط الفعلي هيبقى أقل من المسموح.');fin=finCap}
-  if(g&&pt==='mixed'){const k=Math.min(KY,Math.ceil(n/12));notes.push(k===0?'القسط الثابت كفاية يغطي القرض من غير أي زيادة.':'أول '+fmt(k)+' سنين القسط بيزيد '+fmt(g*100)+'% كل سنة، وبعدها ثابت على '+money(inst*Math.min(LR,SC))+' في الشهر لحد آخر المدة.'+'');}
-  else if(g)notes.push('قسط تصاعدي: أول سنة '+money(inst)+' في الشهر، ويزيد '+fmt(g*100)+'% كل سنة لحد '+money(inst*Math.min((1+g)**(Math.ceil(n/12)-1),SC))+' في آخر سنة.');
+  const i1=n>0&&fin>0?fin/pv1(rate,n):0;
+  if(g&&pt==='mixed'){const k=Math.min(KY,Math.ceil(n/12));notes.push(k===0?'القسط الثابت كفاية يغطي القرض من غير أي زيادة.':'أول '+fmt(k)+' سنين القسط بيزيد '+fmt(g*100)+'% كل سنة، وبعدها ثابت على '+money(i1*Math.min(LR,SC))+' في الشهر لحد آخر المدة.'+'');}
+  else if(g)notes.push('قسط تصاعدي: أول سنة '+money(i1)+' في الشهر، ويزيد '+fmt(g*100)+'% كل سنة لحد '+money(i1*Math.min((1+g)**(Math.ceil(n/12)-1),SC))+' في آخر سنة.');
   const finUsed=fin;
   const maxPrice=minD<1?fin/(1-minD):fin;
   const want=ppm*area;
