@@ -342,8 +342,8 @@ function calc(){
   $('vFin').textContent=money(finUsed);
   $('vFinS').textContent=fmt(rate)+'% سنويًا · '+(n?fmt(n/12)+' سنة':'—')+' · '+(gr()?'أول قسط ':'قسط ')+money(finUsed>0&&n?finUsed/pv1(rate,n):0)+' في الشهر';
   $('band').className='band'+(ok?'':' bad');
-  $('vInst').textContent=money(inst);
-  $('vInstL').textContent=gr()?'أول قسط شهري (يزيد سنويًا)':'أقصى قسط شهري';
+  const inst1=finUsed>0&&n?finUsed/pv1(rate,n):0;$('vInst').textContent=money(inst1);
+  $('vInstL').textContent=(gr()?'أول قسط شهري (يزيد سنويًا)':'القسط الشهري')+(inst1<inst-1?' · أقصى المسموح من الدخل '+money(inst):'');
   $('vYears').textContent=n?fmt(n/12)+' سنة':'—';
   $('vMax').textContent=money(ok?reqDown:0);
 
@@ -418,7 +418,7 @@ function lead(){const zone=document.querySelector('input[name=zone]:checked').va
   insured:$('insured').checked?'نعم':'لا',bankSal:$('bankSal').checked?'نعم':'لا',married:$('married').checked?'نعم':'لا',
   income:$('income').value,oblig:$('oblig').value,age:$('age').value,
   plan:$('plan').selectedOptions[0].text,ptype:$('ptype').selectedOptions[0].text,zone:zone==='tag'?'التجمع':'أكتوبر',area:$('area').value,
-  fin:$('vFin').textContent,inst:$('vFinS').textContent,result:($('notes').firstChild||{}).textContent||''}}
+  fin:$('vFin').textContent,inst:$('vInst').textContent,result:($('notes').firstChild||{}).textContent||''}}
 function sendLead(beacon){
   if(!SHEET_URL||!acct||!acct.token||acct.admin)return;const d=lead();d.phone=acct.phone;
   const body=JSON.stringify(d);if(body===lastSent)return;lastSent=body;
