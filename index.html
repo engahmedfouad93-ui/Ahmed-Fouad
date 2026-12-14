@@ -183,7 +183,7 @@ body.locked main,body.locked .help{display:none}
 <label>نظام التمويل
 <select id="plan">
 <option value="cbe12">مبادرة 12% (لحد 25 سنة، تمويل لحد 2 مليون)</option>
-<option value="cbe8">مبادرة 8% (لحد 30 سنة، تمويل لحد 1.4 مليون)</option>
+<option value="cbe8">مبادرة 8% (لحد 30 سنة، تمويل لحد 1.19 مليون)</option>
 <option value="com">تمويل بنكي تجاري</option>
 <option value="custom">مخصص (من الإعدادات)</option>
 </select></label>
@@ -252,7 +252,7 @@ body.locked main,body.locked .help{display:none}
 <button type="button" class="ghost" id="copyNum">انسخ الرقم</button></div>
 </section>
 <footer>
-<a href="privacy.html" style="color:inherit">سياسة الخصوصية</a> · الأرقام تقديرية للاسترشاد فقط، والموافقة النهائية ونسبة الفايدة والمدة بتحددها البنك بعد الاستعلام الائتماني. مبادرة الـ 12%: عائد ثابت متناقص، لحد 25 سنة، مقدم 20% على الأقل، آخر سن 60 في نهاية التمويل، دخل لحد 40 ألف للفرد و50 ألف للأسرة، وأقصى تمويل 2 مليون جنيه (حسب صفحة بنك QNB على موقع بنكي). شروط المبادرات (نسبة العائد وحدود الدخل والمدة) بتتغير، راجعها مع البنك قبل ما تأكد للعميل.
+<a href="privacy.html" style="color:inherit">سياسة الخصوصية</a> · الأرقام تقديرية للاسترشاد فقط، والموافقة النهائية ونسبة الفايدة والمدة بتحددها البنك بعد الاستعلام الائتماني. الشروط حسب موقع بنك نكست: مبادرة 12% لحد 25 سنة ودخل لحد 40 ألف للفرد و50 ألف للأسرة وتمويل لحد 2 مليون. مبادرة 8% لحد 30 سنة ودخل لحد 10 آلاف للفرد و14 ألف للأسرة وشقة لحد 1.4 مليون. القسط 40% من صافي الدخل، والقرض يخلص قبل سن 65 أو سن المعاش للموظف (60). شروط المبادرات (نسبة العائد وحدود الدخل والمدة) بتتغير، راجعها مع البنك قبل ما تأكد للعميل.
 </footer>
 </div>
 <script>
@@ -264,7 +264,7 @@ let acct=null;try{acct=JSON.parse(localStorage.getItem(ACK)||'null')}catch(e){}
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString('ar-EG');
 const money=n=>fmt(n)+' جنيه';
-const plans={cbe12:{rate:12,years:25,cap:[40000,50000],unit:0,fin:2000000,age:[60,60]},cbe8:{rate:8,years:30,cap:[13000,18000],unit:0,fin:1400000,age:[60,60]},com:{rate:20,years:15,cap:[0,0],unit:0,fin:0,age:[60,60]}};
+const plans={cbe12:{rate:12,years:25,cap:[40000,50000],unit:0,fin:2000000,age:[60,65]},cbe8:{rate:8,years:30,cap:[10000,14000],unit:0,fin:1190000,age:[60,65]},com:{rate:20,years:20,cap:[0,0],unit:0,fin:15000000,age:[60,65]}};
 const defs={plan:'cbe12',rate:12,years:25,dbr:40,minDown:20,maxAge:60,incCap:40000,maxUnit:0,maxFin:2000000,pTag:60000,pOct:40000};
 const ids=['name','phone','job','insured','bankSal','married','ptype','income','oblig','age','area','plan','rate','years','dbr','minDown','maxAge','incCap','maxUnit','maxFin','pTag','pOct'];
 const KEY='mortgage-calc-v1';
@@ -302,7 +302,8 @@ function calc(){
 
   const notes=[],warns=[];
   let dbrEff=dbr;
-  if(job==='self'){dbrEff=Math.min(dbr,35);notes.push('صاحب العمل بيتحسب له نسبة أقل (35%) وبيطلب البنك سجل تجاري وبطاقة ضريبية وكشف حساب 6 شهور على الأقل.')}
+  if(job==='self')notes.push('صاحب العمل بيطلب البنك منه سجل تجاري وبطاقة ضريبية وكشف حساب 6 أو 12 شهر.');
+  if(age>0&&age<(job==='self'?25:21))warns.push('أقل سن للتقديم '+(job==='self'?'25 سنة لأصحاب الأعمال والمهن الحرة':'21 سنة للموظفين')+'.');
   if(!insured&&job!=='retired'&&job!=='self')warns.push('العميل مش مؤمن عليه: أغلب البنوك بتطلب برنت تأمينات، والملف ممكن يترفض أو يتعامل كدخل غير ثابت.');
   if(!bank)warns.push('الراتب مش بينزل على البنك: هيحتاج مفردات مرتب معتمدة، وبعض البنوك بتشترط تحويل الراتب عليها.');
 
