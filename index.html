@@ -377,7 +377,6 @@ function calc(){
     (iw>0&&!tooHigh?'القسط المختار: '+money(inst)+' (أقصى المسموح '+money(instMax)+')':'أقصى قسط: '+money(inst))+' · المدة: '+fmt(n/12)+' سنة · العائد: '+fmt(rate)+'%',
     'أقصى تمويل: '+money(finUsed),
     (gr()?(pt==='mixed'||pt==='auto'?'القسط تصاعدي '+fmt(gr()*100)+'% لمدة '+fmt(Math.min(KY,n/12))+' سنين وبعدين ثابت على '+money(finUsed>0&&n?finUsed/pv1(rate,n)*Math.min(LR,SC):0)+'، أول قسط: ':'القسط تصاعدي '+fmt(gr()*100)+'% سنويًا، أول قسط: '):'القسط الشهري: ')+money(finUsed>0&&n?finUsed/pv1(rate,n):0),
-    (()=>{const t=finUsed>0&&n?totPaid(finUsed/pv1(rate,n),n):0;return 'إجمالي المدفوع في كل السنين: '+money(t)+' (أصل القرض '+money(finUsed)+' + فوايد '+money(Math.max(0,t-finUsed))+')'})(),
     overCap?'النتيجة: غير مؤهل للمبادرة، الدخل أعلى من الحد':ok?'النتيجة: مؤهل للتمويل':'النتيجة: غير مؤهل بالبيانات دي'].join('\n');
 }
 
@@ -391,7 +390,7 @@ function drawSched(){
     else{yi+=i;yp+=pr;if(m%12===0||m===n){rows.push([Math.ceil(m/12),yp+yi,yp,yi,bal]);yi=0;yp=0}}}
   $('tot').innerHTML=`<div><b>${money(p0)}</b><span>${g?'أول قسط شهري، ويزيد '+fmt(g*100)+'% كل سنة':'القسط الشهري الثابت'}</span></div><div><b>${money(total-P)}</b><span>إجمالي الفوايد</span></div>`;
   const hd=monthly?['الشهر','القسط','أصل الدين','الفايدة','الرصيد المتبقي']:['السنة','مدفوع في السنة','أصل الدين','الفايدة','الرصيد المتبقي'];
-  $('tw').innerHTML='<table><thead><tr>'+hd.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(x=>'<tr><td>'+fmt(x[0])+'</td>'+x.slice(1).map(v=>'<td>'+fmt(v)+'</td>').join('')+'</tr>').join('')+'</tbody><tfoot><tr class="tf"><td>الإجمالي</td><td>'+fmt(total)+'</td><td>'+fmt(P)+'</td><td>'+fmt(total-P)+'</td><td></td></tr></tfoot></table>';
+  $('tw').innerHTML='<table><thead><tr>'+hd.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(x=>'<tr><td>'+fmt(x[0])+'</td>'+x.slice(1).map(v=>'<td>'+fmt(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 }
 function setMode(m){monthly=m;$('byM').setAttribute('aria-pressed',m);$('byY').setAttribute('aria-pressed',!m);drawSched()}
 $('byY').addEventListener('click',()=>setMode(false));
