@@ -317,16 +317,15 @@ function calc(){
   if(iw>0&&!tooHigh)notes.push('الحساب على القسط اللي العميل اختاره '+money(iw)+' (أقصى المسموح '+money(instMax)+').');
   if(obl>0)notes.push('الأقساط الحالية ('+money(obl)+') اتخصمت من القسط المسموح.');
   const pt=$('ptype').value;
-  $('ptHint').textContent={flat:'نفس القسط طول المدة.',grow:'القسط يزيد 7% كل سنة لحد آخر المدة.',auto:'أول قسط 40% من الدخل، ويزيد 7% كل سنة لحد ما القسط يكفي يغطي القرض، وبعدها يثبت لآخر المدة.',mixed:'أول قسط 40% من الدخل، ويزيد 7% كل سنة لأول '+fmt(num('growYears')>=1?Math.min(num('growYears'),10):5)+' سنين، وبعدين يثبت لحد آخر المدة.'}[pt]||'';
+  $('ptHint').textContent={flat:'نفس القسط طول المدة.',grow:'القسط يزيد 7% كل سنة لحد آخر المدة.',auto:'أول قسط 40% من الدخل، ويزيد 7% كل سنة لحد ما يوصل لقسط أقصى تمويل الثابت، وبعدها يثبت لآخر المدة.',mixed:'أول قسط 40% من الدخل، ويزيد 7% كل سنة لأول '+fmt(num('growYears')>=1?Math.min(num('growYears'),10):5)+' سنين، وبعدين يثبت لحد آخر المدة.'}[pt]||'';
   $('growRow').style.display=pt==='flat'?'none':'';$('gyL').style.display=pt==='mixed'?'':'none';
-  let T=Infinity;
+  let T=Infinity;SC=Infinity;
   if(pt==='mixed'||pt==='auto'){
     const gy=pt==='auto'?0:num('growYears')>=1?Math.min(num('growYears'),10):5,fc=num('maxFin');
     T=fc>0?fc:Infinity;
     const g0=num('growth')/100,ny=Math.ceil(n/12);
     if(gy>0){KY=gy;LR=(1+g0)**gy}
-    else{KY=0;LR=1;while(KY<ny&&inst*pv1(rate,n)<T-1){KY++;LR=(1+g0)**KY}
-      if(KY>0&&KY<ny&&inst>0){const r=rate/1200;let a=0,b=0;for(let m=1;m<=n;m++){const y=Math.floor((m-1)/12),d=(1+r)**-m;if(y<KY)a+=Math.min((1+g0)**y,SC)*d;else b+=d}LR=(T/inst-a)/b}}
+    else{const L=T<Infinity&&n>0?T/pv(1,rate,n):Infinity;SC=inst>0?L/inst:Infinity;LR=SC;KY=SC<=1?0:SC===Infinity?Infinity:Math.min(ny,Math.ceil(Math.log(SC)/Math.log(1+g0)-1e-9))}
   }
   let fin=n>0?inst*pv1(rate,n):0;
   
@@ -334,7 +333,7 @@ function calc(){
   const g=gr(),finCap=num('maxFin');
   if(finCap>0&&fin>finCap){notes.push('الدخل يسمح بتمويل '+money(fin)+'، بس أقصى تمويل في المبادرة '+money(finCap)+'، فالحساب اتقفل عند الحد ده والقسط الفعلي هيبقى أقل من المسموح.');fin=finCap}
   const i1=n>0&&fin>0?fin/pv1(rate,n):0;
-  if(g&&(pt==='mixed'||pt==='auto')){const k=Math.min(KY,Math.ceil(n/12));notes.push(k===0?'القسط الثابت كفاية يغطي القرض من غير أي زيادة.':k>=Math.ceil(n/12)?'القسط بيزيد '+fmt(g*100)+'% كل سنة لآخر المدة، لأن الدخل مش مكفي يغطي القرض بقسط ثابت قبلها.':'أول '+fmt(k)+' سنين القسط بيزيد '+fmt(g*100)+'% كل سنة، وبعدها ثابت على '+money(i1*Math.min(LR,SC))+' في الشهر لحد آخر المدة.'+'');}
+  if(g&&(pt==='mixed'||pt==='auto')){const k=Math.min(KY,Math.ceil(n/12));notes.push(k===0?'القسط الثابت كفاية يغطي القرض من غير أي زيادة.':k>=Math.ceil(n/12)?'القسط بيزيد '+fmt(g*100)+'% كل سنة لآخر المدة، لأن الدخل مش مكفي يغطي القرض بقسط ثابت قبلها.':(k===1?'أول سنة':k===2?'أول سنتين':'أول '+fmt(k)+' سنين')+' القسط بيزيد '+fmt(g*100)+'% كل سنة، وبعدها ثابت على '+money(i1*Math.min(LR,SC))+' في الشهر لحد آخر المدة.'+'');}
   else if(g)notes.push('قسط تصاعدي: أول سنة '+money(i1)+' في الشهر، ويزيد '+fmt(g*100)+'% كل سنة لحد '+money(i1*Math.min((1+g)**(Math.ceil(n/12)-1),SC))+' في آخر سنة.');
   const finUsed=fin;
   const maxPrice=minD<1?fin/(1-minD):fin;
