@@ -111,7 +111,7 @@ body.admin-on main{display:none}
 .inst{position:relative;z-index:3;display:flex;gap:10px;align-items:center;background:#00a862;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 14px;box-shadow:0 8px 24px rgba(0,60,35,.3)}.inst .it{flex:1;display:flex;flex-direction:column;line-height:1.4}.inst .it span{font-size:.85em;opacity:.92}#instBtn{background:#fff;color:#007a47;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;min-height:44px;cursor:pointer;width:auto;margin:0}.inst .ix{background:transparent;border:0;color:#fff;font-size:18px;cursor:pointer;width:auto;min-height:44px;padding:0 4px;margin:0}
 .inst-help{position:relative;z-index:3;background:light-dark(#fff,#0b1a12);color:var(--ink);border-radius:12px;padding:12px 16px;margin:-6px 0 14px;line-height:1.7;box-shadow:0 6px 18px rgba(0,60,35,.18)}
 .who{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:light-dark(rgba(255,255,255,.92),rgba(8,24,16,.9));border-radius:12px;padding:10px 16px;margin-bottom:16px;font-weight:700}
-body.locked main,body.locked .help{display:none}
+body.locked main,body.locked .help{display:none}body.limited main{display:none}
 #phone[readonly]{opacity:.8}
 [hidden]{display:none!important}
 </style>
@@ -139,6 +139,7 @@ body.locked main,body.locked .help{display:none}
 </form>
 </section>
 <div id="who" class="who" hidden><span id="whoT"></span><span class="hb"><button type="button" id="admBtn" hidden>لوحة الأدمن</button><button type="button" class="ghost" id="out">خروج</button><button type="button" class="ghost" id="delAcc">امسح حسابي</button></span></div>
+<section id="lim" class="auth" hidden><h2 style="margin:0 0 8px">خلصت مرات الاستخدام</h2><p style="margin:0;line-height:1.8">حسابك استخدم الحاسبة 5 مرات، وده الحد المسموح. لو محتاج حسبة تانية كلمنا على <a href="tel:+201036808437" class="ltr">01036808437</a> أو <a href="https://wa.me/201036808437" target="_blank" rel="noopener">واتساب</a> وهنساعدك.</p></section>
 <section id="adm" class="adm" hidden>
 <div class="admh"><h2>لوحة الأدمن</h2><span class="hb"><input id="admQ" placeholder="دوّر بالاسم أو الرقم"><button type="button" class="ghost" id="admR">تحديث</button><button type="button" class="ghost" id="admX">رجوع للحاسبة</button></span></div>
 <p id="admS" role="status"></p>
@@ -439,8 +440,13 @@ function enter(a){acct=a;try{localStorage.setItem(ACK,JSON.stringify(a))}catch(e
   $('whoT').textContent=a.demo?'وضع التجربة':'أهلًا '+(a.name||'')+' · '+a.phone;
   if(a.phone){$('phone').value=a.phone;$('phone').readOnly=true}if(a.name&&!$('name').value)$('name').value=a.name;
   $('admBtn').hidden=!a.admin;$('delAcc').hidden=!!a.admin;
-  calc();updWa();lastSent='';schedule()}
-function logout(){acct=null;$('admBtn').hidden=true;$('adm').hidden=true;document.body.classList.remove('admin-on');mode(false);try{localStorage.removeItem(ACK)}catch(e){}document.body.classList.add('locked');$('auth').hidden=false;$('who').hidden=true;$('phone').readOnly=false;$('aPw').value='';$('delAcc').textContent='امسح حسابي'}
+  calc();updWa();lastSent='';schedule();useCheck(a)}
+function useCheck(a){if(!SHEET_URL||a.admin||a.demo||!a.token)return;const k='used:'+a.phone;let v=null;try{v=sessionStorage.getItem(k)}catch(e){}
+  if(v){showLeft(v);return}
+  api({action:'use',phone:a.phone,token:a.token}).then(res=>{let s=null;if(res.ok)s=String(res.left);else if(res.err==='limit')s='x';else if(res.err==='auth'){logout();return}
+    if(s!==null){try{sessionStorage.setItem(k,s)}catch(e){}showLeft(s)}}).catch(()=>{})}
+function showLeft(v){if(v==='x'){document.body.classList.add('limited');$('lim').hidden=false;return}const n=+v;if(n>=0)$('whoT').textContent+=n===0?' · دي آخر مرة استخدام':' · فاضلك '+n+' من 5 مرات استخدام'}
+function logout(){acct=null;document.body.classList.remove('limited');$('lim').hidden=true;$('admBtn').hidden=true;$('adm').hidden=true;document.body.classList.remove('admin-on');mode(false);try{localStorage.removeItem(ACK)}catch(e){}document.body.classList.add('locked');$('auth').hidden=false;$('who').hidden=true;$('phone').readOnly=false;$('aPw').value='';$('delAcc').textContent='امسح حسابي'}
 $('af').addEventListener('submit',async e=>{e.preventDefault();const phone=$('aPhone').value.trim(),password=$('aPw').value,name=$('aName').value.trim();
   if(!/^01[0125]\d{8}$/.test(phone)){$('aErr').textContent=ERR.phone;return}
   if(reg&&!name){$('aErr').textContent=ERR.name;return}
