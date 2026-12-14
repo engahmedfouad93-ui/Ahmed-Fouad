@@ -108,6 +108,8 @@ a.btn[aria-disabled=true]{opacity:.55}
 .admh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.admh h2{margin:0}.admh input{max-width:200px}
 #admT td,#admT th{white-space:nowrap;padding:6px 8px;font-size:.9em}#admT td.res{white-space:normal;min-width:220px}#admT a{margin-inline-end:8px}
 body.admin-on main{display:none}
+.inst{position:relative;z-index:3;display:flex;gap:10px;align-items:center;background:#00a862;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 14px;box-shadow:0 8px 24px rgba(0,60,35,.3)}.inst .it{flex:1;display:flex;flex-direction:column;line-height:1.4}.inst .it span{font-size:.85em;opacity:.92}#instBtn{background:#fff;color:#007a47;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;min-height:44px;cursor:pointer;width:auto;margin:0}.inst .ix{background:transparent;border:0;color:#fff;font-size:18px;cursor:pointer;width:auto;min-height:44px;padding:0 4px;margin:0}
+.inst-help{position:relative;z-index:3;background:light-dark(#fff,#0b1a12);color:var(--ink);border-radius:12px;padding:12px 16px;margin:-6px 0 14px;line-height:1.7;box-shadow:0 6px 18px rgba(0,60,35,.18)}
 .who{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:light-dark(rgba(255,255,255,.92),rgba(8,24,16,.9));border-radius:12px;padding:10px 16px;margin-bottom:16px;font-weight:700}
 body.locked main,body.locked .help{display:none}
 #phone[readonly]{opacity:.8}
@@ -121,6 +123,8 @@ body.locked main,body.locked .help{display:none}
 <h1>حاسبة التمويل العقاري</h1>
 <p>دخّل بيانات العميل واختار الزون، والحاسبة تطلع أقصى قسط شهري وأقصى مبلغ تمويل يقدر ياخده من البنك.</p>
 </header>
+<div id="inst" class="inst" hidden><div class="it"><b>📲 نزّل التطبيق على موبايلك</b><span>يفتح من الشاشة الرئيسية زي أي أبلكيشن، من غير متجر</span></div><button type="button" id="instBtn">تحميل</button><button type="button" class="ix" id="instX" aria-label="إخفاء">✕</button></div>
+<div id="instHelp" class="inst-help" hidden></div>
 <section id="auth" class="auth">
 <div class="tabs" role="tablist"><button type="button" id="tLogin" aria-pressed="true">دخول</button><button type="button" id="tReg" aria-pressed="false">حساب جديد</button></div>
 <form id="af" novalidate>
@@ -171,7 +175,6 @@ body.locked main,body.locked .help{display:none}
 <select id="ptype">
 <option value="flat">ثابت</option>
 <option value="auto">تصاعدي 7% لحد ما يغطي القرض وبعدين ثابت</option>
-<option value="mixed">تصاعدي 7% لأول 5 سنين وبعدين ثابت</option>
 </select></label>
 <div class="row" id="growRow">
 <div style="font-weight:500;font-size:15px;margin-bottom:14px">الزيادة السنوية على القسط<b style="display:flex;align-items:center;min-height:44px;margin-top:5px;font-size:18px;color:var(--gd)">7% كل سنة</b><input id="growth" type="hidden" value="7"></div>
@@ -410,7 +413,7 @@ function updWa(){const nm=$('name').value.trim(),ph=$('phone').value.trim(),okp=
 $('sendWa').addEventListener('click',e=>{if($('sendWa').getAttribute('aria-disabled')==='true'){e.preventDefault();$('sendErr').textContent='اكتب اسمك ورقم موبايلك الصح فوق الأول عشان نقدر نكلمك.';$(!$('name').value.trim()?'name':'phone').focus()}else $('sendErr').textContent=''});
 $('f').addEventListener('input',updWa);$('f').addEventListener('change',updWa);
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(summary);$('copied').textContent='اتنسخ'}catch(e){$('copied').textContent='النسخ مش متاح هنا'}setTimeout(()=>$('copied').textContent='',2500)});
-load();if($('ptype').value==='grow')$('ptype').value='auto';if(!['flat','mixed','auto'].includes($('ptype').value))$('ptype').value='flat';if(plans[$('plan').value])applyPlan();else setAge();calc();updWa();
+load();if(['grow','mixed'].includes($('ptype').value))$('ptype').value='auto';if(!['flat','mixed','auto'].includes($('ptype').value))$('ptype').value='flat';if(plans[$('plan').value])applyPlan();else setAge();calc();updWa();
 let leadId;try{leadId=sessionStorage.getItem('leadId')}catch(e){}
 if(!leadId){leadId=Date.now().toString(36)+Math.random().toString(36).slice(2,7);try{sessionStorage.setItem('leadId',leadId)}catch(e){}}
 let lastSent='',tmr;
@@ -472,6 +475,15 @@ function schedule(){clearTimeout(tmr);tmr=setTimeout(()=>sendLead(false),4000)}
 $('f').addEventListener('input',schedule);$('f').addEventListener('change',schedule);
 addEventListener('pagehide',()=>sendLead(true));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')sendLead(true)});
+let dp=null;const isSA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(!isSA&&!sessionStorage.getItem('instX'))$('inst').hidden=false;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
+addEventListener('appinstalled',()=>{$('inst').hidden=true;$('instHelp').hidden=true});
+$('instX').addEventListener('click',()=>{$('inst').hidden=true;$('instHelp').hidden=true;try{sessionStorage.setItem('instX','1')}catch(e){}});
+$('instBtn').addEventListener('click',async()=>{if(dp){dp.prompt();const r=await dp.userChoice.catch(()=>({}));dp=null;if(r.outcome==='accepted')$('inst').hidden=true;return}
+  const ua=navigator.userAgent,h=$('instHelp');
+  h.innerHTML=/FBAN|FBAV|Instagram|WhatsApp|; wv\)/i.test(ua)?'<b>افتح اللينك في المتصفح الأول:</b> دوس على ⋮ أو ••• فوق واختار <b>Open in Chrome</b> (أو Safari على الآيفون)، وبعدين دوس تحميل تاني.':/iPhone|iPad|iPod/i.test(ua)?'<b>على الآيفون:</b> دوس زرار المشاركة <b>⬆️</b> تحت في Safari، وبعدين اختار <b>Add to Home Screen</b> (إضافة إلى الشاشة الرئيسية).':'<b>على أندرويد:</b> دوس <b>⋮</b> فوق في Chrome، وبعدين اختار <b>Install app</b> أو <b>Add to Home screen</b> (تثبيت التطبيق).';
+  h.hidden=!h.hidden});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
