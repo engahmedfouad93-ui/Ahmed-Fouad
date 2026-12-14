@@ -76,7 +76,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 30px;color:var(--mut);fon
 .ltr{direction:ltr;unicode-bidi:isolate}
 .sched{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
 .sched h3{font-size:18px;margin:0 0 8px}
-.tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tot{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:12px}
 .tot div{background:var(--mist);border-radius:10px;padding:10px}
 .tot b{display:block;font-size:18px}.tot span{font-size:13px;color:var(--mut)}
 @media(max-width:520px){.tot{grid-template-columns:minmax(0,1fr)}}
@@ -388,7 +388,7 @@ function drawSched(){
   for(let m=1;m<=n;m++){const pmt=p0*shape(m),i=bal*r,pr=pmt-i;bal-=pr;if(m===n||Math.abs(bal)<0.5)bal=Math.max(0,bal);total+=pmt;
     if(monthly)rows.push([m,pmt,pr,i,bal]);
     else{yi+=i;yp+=pr;if(m%12===0||m===n){rows.push([Math.ceil(m/12),yp+yi,yp,yi,bal]);yi=0;yp=0}}}
-  $('tot').innerHTML=`<div><b>${money(p0)}</b><span>${g?'أول قسط شهري، ويزيد '+fmt(g*100)+'% كل سنة':'القسط الشهري الثابت'}</span></div><div><b>${money(total-P)}</b><span>إجمالي الفوايد</span></div>`;
+  $('tot').innerHTML=`<div><b>${money(p0)}</b><span>${g?'أول قسط شهري، ويزيد '+fmt(g*100)+'% كل سنة':'القسط الشهري الثابت'}</span></div>`;
   const hd=monthly?['الشهر','القسط','أصل الدين','الفايدة','الرصيد المتبقي']:['السنة','مدفوع في السنة','أصل الدين','الفايدة','الرصيد المتبقي'];
   $('tw').innerHTML='<table><thead><tr>'+hd.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(x=>'<tr><td>'+fmt(x[0])+'</td>'+x.slice(1).map(v=>'<td>'+fmt(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 }
