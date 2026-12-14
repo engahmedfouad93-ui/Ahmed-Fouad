@@ -443,7 +443,7 @@ function enter(a){acct=a;try{localStorage.setItem(ACK,JSON.stringify(a))}catch(e
   calc();updWa();lastSent='';schedule();useCheck(a)}
 function useCheck(a){if(!SHEET_URL||a.admin||a.demo||!a.token)return;const k='used:'+a.phone;let v=null;try{v=sessionStorage.getItem(k)}catch(e){}
   if(v){showLeft(v);return}
-  devInfo().catch(()=>({})).then(dv=>api({action:'use',phone:a.phone,token:a.token,did:dv.id,fp:dv.fp,fresh:dv.fresh})).then(res=>{let s=null;if(res.ok)s=String(res.left);else if(res.err==='limit')s='x';else if(res.err==='auth'){logout();return}
+  devInfo().catch(()=>({})).then(dv=>api({action:'use',phone:a.phone,token:a.token,did:dv.id,fp:dv.fp,fresh:dv.fresh,ip:dv.ip})).then(res=>{let s=null;if(res.ok)s=String(res.left);else if(res.err==='limit')s='x';else if(res.err==='auth'){logout();return}
     if(s!==null){try{sessionStorage.setItem(k,s)}catch(e){}showLeft(s)}}).catch(()=>{})}
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('mcalc',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function idbGet(){const db=await idb();return new Promise(res=>{const q=db.transaction('kv').objectStore('kv').get('did');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}
@@ -457,7 +457,9 @@ async function devInfo(){const K='mdid';let id=null;try{id=localStorage.getItem(
   if(!id)id=await idbGet().catch(()=>null);
   const fresh=!id;if(!id)id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
   try{localStorage.setItem(K,id)}catch(e){}try{document.cookie='mdid='+id+';max-age=63072000;path=/;SameSite=Lax'}catch(e){}idbSet(id).catch(()=>{});
-  let fp='';try{fp=await fpHash()}catch(e){}return {id,fresh,fp}}
+  let fp='';try{fp=await fpHash()}catch(e){}
+  let ip='';try{const c=new AbortController();setTimeout(()=>c.abort(),4000);ip=(await fetch('https://api.ipify.org?format=json',{signal:c.signal}).then(r=>r.json())).ip||''}catch(e){}
+  return {id,fresh,fp,ip}}
 function showLeft(v){if(v==='x'){document.body.classList.add('limited');$('lim').hidden=false;return}const n=+v;if(n>=0)$('whoT').textContent+=n===0?' · دي آخر مرة استخدام':' · فاضلك '+n+' من 5 مرات استخدام'}
 function logout(){acct=null;document.body.classList.remove('limited');$('lim').hidden=true;$('admBtn').hidden=true;$('adm').hidden=true;document.body.classList.remove('admin-on');mode(false);try{localStorage.removeItem(ACK)}catch(e){}document.body.classList.add('locked');$('auth').hidden=false;$('who').hidden=true;$('phone').readOnly=false;$('aPw').value='';$('delAcc').textContent='امسح حسابي'}
 $('af').addEventListener('submit',async e=>{e.preventDefault();const phone=$('aPhone').value.trim(),password=$('aPw').value,name=$('aName').value.trim();
@@ -475,7 +477,7 @@ let admData=[];
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function admDraw(){const q=$('admQ').value.trim();const rows=admData.filter(r=>!q||(r.name+' '+r.phone).includes(q));
   $('admT').tBodies[0].innerHTML=rows.map(r=>{const ph=String(r.phone).replace(/\D/g,'');const intl='2'+ph;
-    return `<tr><td>${esc(r.name)}</td><td class="ltr">${esc(r.phone)}</td><td class="ltr">${esc(r.time)}</td><td>${esc(r.income)}</td><td>${esc(r.age)}</td><td>${esc(r.zone)}</td><td>${esc(r.area)}</td><td>${esc(r.fin)}</td><td>${esc(r.inst)}</td><td class="res">${esc(r.result)}</td><td>${ph?`<a href="tel:+${intl}">اتصال</a><a href="https://wa.me/${intl}" target="_blank" rel="noopener">واتساب</a>`:''}</td></tr>`}).join('')||'<tr><td colspan="11">مفيش طلبات لسه.</td></tr>'}
+    return `<tr><td>${esc(r.name)}</td><td class="ltr">${esc(r.phone)}</td><td class="ltr">${esc(r.time)}</td><td>${esc(r.income)}</td><td>${esc(r.age)}</td><td>${esc(r.zone)}</td><td>${esc(r.area)}</td><td>${esc(r.fin)}</td><td>${esc(r.inst)}</td><td class="res">${esc(r.result)}</td><td>${ph?`<a href="tel:+${intl}">اتصال</a><a href="https://wa.me/${intl}" target="_blank" rel="noopener">واتساب</a><button type="button" class="ghost rst" data-p="${esc(ph)}">صفّر العداد</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="11">مفيش طلبات لسه.</td></tr>'}
 async function admLoad(){$('admS').textContent='بيحمّل...';
   try{const res=await api({action:'admin',phone:acct.phone,token:acct.token});
     if(!res.ok){if(res.err==='auth')logout();$('admS').textContent='مقدرناش نجيب البيانات.';return}
@@ -486,7 +488,9 @@ async function admLoad(){$('admS').textContent='بيحمّل...';
   catch(x){$('admS').textContent='مفيش اتصال، جرّب تاني.'}}
 $('admBtn').addEventListener('click',()=>{$('adm').hidden=false;document.body.classList.add('admin-on');admLoad()});
 $('admX').addEventListener('click',()=>{$('adm').hidden=true;document.body.classList.remove('admin-on')});
-$('admR').addEventListener('click',admLoad);$('admQ').addEventListener('input',admDraw);
+$('admR').addEventListener('click',admLoad);
+$('admT').addEventListener('click',async e=>{const b=e.target.closest('.rst');if(!b)return;b.disabled=true;
+  try{const res=await api({action:'reset',phone:acct.phone,token:acct.token,target:b.dataset.p});b.textContent=res.ok?'اتصفّر':'مقدرناش'}catch(x){b.textContent='مفيش اتصال'}});$('admQ').addEventListener('input',admDraw);
 $('aDemo').addEventListener('click',()=>enter({demo:true,phone:'',name:''}));
 if(!SHEET_URL)$('aDemo').hidden=false;
 if(acct&&(acct.token||acct.demo&&!SHEET_URL))enter(acct);else logout();
